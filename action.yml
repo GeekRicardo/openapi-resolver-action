@@ -1,0 +1,59 @@
+name: "OpenAPI Resolver for FastMCP"
+description: "Convert Swagger 2.0 to OpenAPI 3.0 and resolve all $ref references for FastMCP compatibility"
+author: "Your Name"
+
+branding:
+  icon: "file-text"
+  color: "blue"
+
+inputs:
+  input-file:
+    description: "Path to the input Swagger/OpenAPI file (JSON or YAML)"
+    required: true
+    default: "docs/swagger.json"
+
+  output-file:
+    description: "Path to the output resolved OpenAPI 3.0 file"
+    required: true
+    default: "docs/openapi3_resolved.json"
+
+  convert-from-swagger:
+    description: "Whether to convert from Swagger 2.0 to OpenAPI 3.0 (true/false)"
+    required: false
+    default: "true"
+
+outputs:
+  output-file:
+    description: "Path to the generated resolved OpenAPI file"
+    value: ${{ inputs.output-file }}
+
+  paths-count:
+    description: "Number of API paths in the generated document"
+    value: ${{ steps.convert.outputs.paths-count }}
+
+  schemas-count:
+    description: "Number of schemas in the generated document"
+    value: ${{ steps.convert.outputs.schemas-count }}
+
+runs:
+  using: composite
+  steps:
+    - name: Set up Python
+      uses: actions/setup-python@v5
+      with:
+        python-version: "3.11"
+
+    - name: Install dependencies
+      shell: bash
+      run: |
+        python -m pip install --upgrade pip
+        pip install requests pyyaml
+
+    - name: Convert and resolve OpenAPI
+      id: convert
+      shell: bash
+      run: |
+        python ${{ github.action_path }}/convert.py \
+          --input "${{ inputs.input-file }}" \
+          --output "${{ inputs.output-file }}" \
+          --convert-from-swagger "${{ inputs.convert-from-swagger }}"
